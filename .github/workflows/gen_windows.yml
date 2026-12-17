@@ -20,12 +20,15 @@ on:
 jobs:
   build:
     runs-on: "windows-2025"
-    
+
     env:
       CARGO_INCREMENTAL: "0"
-      SCCACHE_GHA_ENABLED: "true"
-      RUSTC_WRAPPER: "sccache"
       RUSTUP_WINDOWS_PATH_ADD_BIN: "1"
+      # sccache is intentionally disabled on Windows.
+      # Cargo >= 1.100 uses the new build-dir layout, which passes one
+      # `-L dependency=` per dependency to rustc. The resulting command line
+      # exceeds the Windows 32767-char limit; Cargo falls back to an @argfile,
+      # but sccache (<= 0.19.0) expands the argfile and fails with os error 206.
 
     steps:
       - name: "checkout repo"
@@ -36,8 +39,6 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           target: "x86_64-pc-windows-msvc"
-      - name: "Compile with sccache"
-        uses: mozilla-actions/sccache-action@v0.0.9
       - name: "Cache Rust Dependencies"
         uses: actions/cache@v4
         id: cache-cargo-vendor
